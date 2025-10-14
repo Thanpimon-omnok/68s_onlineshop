@@ -35,15 +35,15 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 </head>
-<body style="background:#f8f9fa; font-family:'Segoe UI',sans-serif;">
+<body style="background:linear-gradient(135deg,#fbe4ff,#fde6f5); font-family:'Segoe UI',sans-serif; min-height:100vh;">
 
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <nav class="navbar navbar-expand-lg shadow-sm" style="background:linear-gradient(90deg,#c77dff,#e0aaff);">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="index.php">Admin Panel</a>
+            <a class="navbar-brand fw-bold text-white" href="index.php" style="font-size:1.3rem;">💜 Admin Panel</a>
             <div class="d-flex">
-                <a href="index.php" class="btn btn-outline-light btn-sm me-2">← กลับหน้าหลัก</a>
-                <a href="../logout.php" class="btn btn-danger btn-sm">ออกจากระบบ</a>
+                <a href="index.php" class="btn btn-light btn-sm me-2 fw-semibold" style="color:#a74ac7; border:none;">← กลับหน้าหลัก</a>
+                <a href="../logout.php" class="btn btn-sm fw-semibold" style="background:#d63384; border:none;">ออกจากระบบ</a>
             </div>
         </div>
     </nav>
@@ -51,18 +51,18 @@
     <!-- Main Content -->
     <div class="container mt-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="fw-bold mb-0">👥 จัดการสมาชิก</h2>
-            <span class="badge bg-primary">จำนวนสมาชิก: <?= count($users) ?></span>
+            <h2 class="fw-bold mb-0" style="color:#9d4edd;">👥 จัดการสมาชิก</h2>
+            <span class="badge" style="background:#c77dff; font-size:0.9rem;">จำนวนสมาชิก: <?= count($users) ?></span>
         </div>
 
         <?php if (count($users) === 0): ?>
-            <div class="alert alert-warning text-center shadow-sm">ยังไม่มีสมาชิกในระบบ</div>
+            <div class="alert text-center shadow-sm" style="background:#f7d6ff; color:#8e44ad; border:none;">ยังไม่มีสมาชิกในระบบ</div>
         <?php else: ?>
-        <div class="card shadow-sm border-0" style="border-radius:12px;">
+        <div class="card shadow-sm border-0" style="border-radius:12px; background:#fff0fa;">
             <div class="card-body p-3">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-dark">
+                    <table class="table table-hover align-middle" style="background:white; border-radius:10px; overflow:hidden;">
+                        <thead style="background:linear-gradient(90deg,#c77dff,#d86cf3); color:white;">
                             <tr>
                                 <th>ชื่อผู้ใช้</th> 
                                 <th>ชื่อ - นามสกุล</th>
@@ -73,21 +73,20 @@
                         </thead>
                         <tbody>
                         <?php foreach ($users as $user): ?>
-                        <tr>
+                        <tr style="transition:0.2s;">
                             <td><?= htmlspecialchars($user['username']) ?></td>
                             <td><?= htmlspecialchars($user['full_name']) ?></td>
                             <td><?= htmlspecialchars($user['email']) ?></td>
                             <td><?= $user['created_at'] ?></td>
                             <td class="text-center">
                                 <a href="edit_user.php?id=<?= $user['user_id'] ?>" 
-                                    class="btn btn-sm btn-warning">✏️ แก้ไข</a>
-                                <!-- <a href="users.php?delete=<?= $user['user_id'] ?>" 
-                                    class="btn btn-sm btn-danger"
-                                    onclick="return confirm('คุณต้องการลบสมาชิกนี้หรือไม่?')">🗑️ ลบ</a> -->
+                                    class="btn btn-sm fw-semibold" 
+                                    style="background:#f8d7ff; color:#7b2cbf; border:none;">✏️ แก้ไข</a>
                                     <form action="delUser_Sweet.php" method="POST" style="display:inline;">
                                         <input type="hidden" name="u_id" value="<?php echo $user['user_id']; ?>">
-                                        <button type="button" class="delete-button btn btn-danger btn-sm " data-user-id="<?php echo
-                                        $user['user_id']; ?>">ลบ</button>
+                                        <button type="button" class="delete-button btn btn-sm fw-semibold" 
+                                        style="background:#f8bbd0; color:#a1005a; border:none;" 
+                                        data-user-id="<?php echo $user['user_id']; ?>">🗑️ ลบ</button>
                                     </form>
                             </td>
                         </tr>
@@ -101,24 +100,24 @@
     </div>
 
     <!-- Footer -->
-    <footer class="bg-white text-center text-muted py-3 mt-5 shadow-sm">
-        &copy; 2025 ระบบผู้ดูแล | Nawapath
+    <footer class="text-center text-muted py-3 mt-5 shadow-sm" style="background:#fdf2ff; color:#a4508b; font-weight:500;">
+        &copy; 2025 ระบบผู้ดูแล | Thanpimon 💖
     </footer>
 
-
     <script>
-        // ฟังกช์ นั ส ำหรับแสดงกลอ่ งยนื ยัน SweetAlert2
+        // ฟังก์ชันสำหรับแสดงกล่องยืนยัน SweetAlert2
         function showDeleteConfirmation(userId) {
                 Swal.fire({
                 title: 'คุณแน่ใจหรือไม่?',
-                text: 'คุณจะไม่สามารถเรียกคืนข้อมูลกลับได ้!',
+                text: 'คุณจะไม่สามารถเรียกคืนข้อมูลกลับได้!',
                 icon: 'warning',
                 showCancelButton: true,
+                confirmButtonColor: '#d63384',
+                cancelButtonColor: '#6c757d',
                 confirmButtonText: 'ลบ',
                 cancelButtonText: 'ยกเลิก',
             }).then((result) => {
                 if (result.isConfirmed) {
-                // หำกผใู้ชย้นื ยัน ใหส้ ง่ คำ่ ฟอรม์ ไปยัง delete.php เพื่อลบข ้อมูล
                     const form = document.createElement('form');
                     form.method = 'POST';
                     form.action = 'delUser_Sweet.php';
@@ -132,7 +131,8 @@
                 }
             });
         }
-        // แนบตัวตรวจจับเหตุกำรณ์คลิกกับองค์ปุ ่่มลบทั ่ ้งหมดที่มีคลำส delete-button
+
+        // แนบตัวตรวจจับเหตุการณ์คลิกกับปุ่มลบทั้งหมดที่มี class delete-button
         const deleteButtons = document.querySelectorAll('.delete-button');
         deleteButtons.forEach((button) => {
             button.addEventListener('click', () => {
@@ -142,8 +142,6 @@
         });
     </script>
 
-
-
-
-</body>
+</body>  
 </html>
+

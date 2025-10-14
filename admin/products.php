@@ -114,27 +114,33 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="fw-bold" style="color:#2c3e50;">
-            <i class="bi bi-box-seam me-2" style="color:#6c63ff;"></i> จัดการสินค้า
+            <i class="bi bi-box-seam me-2" style="color:#a64aff;"></i> จัดการสินค้า
         </h2>
-        <a href="index.php" class="btn btn-secondary" style="border-radius:8px;">
+        <a href="index.php" class="btn btn-secondary" 
+           style="border-radius:8px; background:#d18aff; color:#fff; border:none;">
             <i class="bi bi-arrow-left-circle me-1"></i> กลับหน้าผู้ดูแล
         </a>
     </div>
 
     <!-- ✅ ฟอร์มเพิ่มสินค้าใหม่ -->
-    <form method="post"  enctype="multipart/form-data" class="row g-3 mb-4 shadow-sm p-3" style="border-radius:8px;background:#fff;">
+    <form method="post"  enctype="multipart/form-data" class="row g-3 mb-4 shadow-sm p-3" 
+          style="border-radius:8px; background:#fff;">
         <h5 class="mb-3" style="color:#2c3e50;">เพิ่มสินค้าใหม่</h5>
         <div class="col-md-4">
-            <input type="text" name="product_name" class="form-control" placeholder="ชื่อสินค้า" required>
+            <input type="text" name="product_name" class="form-control" placeholder="ชื่อสินค้า" required
+                   style="border-color:#a64aff;">
         </div>
         <div class="col-md-2">
-            <input type="number" step="0.01" name="price" class="form-control" placeholder="ราคา" required>
+            <input type="number" step="0.01" name="price" class="form-control" placeholder="ราคา" required
+                   style="border-color:#a64aff;">
         </div>
         <div class="col-md-2">
-            <input type="number" name="stock" class="form-control" placeholder="จำนวน" required>
+            <input type="number" name="stock" class="form-control" placeholder="จำนวน" required
+                   style="border-color:#a64aff;">
         </div>
         <div class="col-md-2">
-            <select name="category_id" class="form-select" required>
+            <select name="category_id" class="form-select" required
+                    style="border-color:#a64aff; color:#6c63ff;">
                 <option value="">เลือกหมวดหมู่</option>
                 <?php foreach ($categories as $cat): ?>
                     <option value="<?= $cat['category_id'] ?>">
@@ -144,16 +150,19 @@
             </select>
         </div>
         <div class="col-12">
-            <textarea name="description" class="form-control" placeholder="รายละเอียดสินค้า" rows="2"></textarea>
+            <textarea name="description" class="form-control" placeholder="รายละเอียดสินค้า" rows="2"
+                      style="border-color:#a64aff;"></textarea>
         </div>
 
         <div class="col-md-6">
-            <label class="form-label">รูปสินคัา (jpg, png)</label>
-            <input type="file" name="product_image" class="form-control">
+            <label class="form-label">รูปสินค้า (jpg, png)</label>
+            <input type="file" name="product_image" class="form-control"
+                   style="border-color:#a64aff;">
         </div>
 
         <div class="col-12 text-end">
-            <button type="submit" name="add_product" class="btn btn-primary" style="border-radius:8px;">
+            <button type="submit" name="add_product" class="btn btn-primary" 
+                    style="border-radius:8px; background:#a64aff; border:none; color:#fff;">
                 <i class="bi bi-plus-circle me-1"></i> เพิ่มสินค้า
             </button>
         </div>
@@ -163,7 +172,7 @@
     <h5 class="mb-3" style="color:#2c3e50;">รายการสินค้า</h5>
     <div class="table-responsive shadow-sm" style="border-radius:8px; overflow:hidden;">
         <table class="table table-bordered table-hover m-0 text-center align-middle">
-            <thead class="table-dark">
+            <thead class="table-dark" style="background:#a64aff; color:#fff;">
                 <tr>
                     <th>ชื่อสินค้า</th>
                     <th>หมวดหมู่</th>
@@ -180,11 +189,15 @@
                     <td><?= number_format($p['price'], 2) ?> บาท </td>
                     <td><?= $p['stock'] ?></td>
                     <td>
-                        <a href="edit_products.php?id=<?= $p['product_id'] ?>" class="btn btn-sm btn-warning me-1" style="border-radius:8px;">
-                            <i class="bi bi-pencil-square"></i> แก้ไข </a>
-                        <a href="products.php?delete=<?= $p['product_id'] ?>" class="btn btn-sm btn-danger" style="border-radius:8px;"
-                            onclick="return confirm('ยืนยันการลบสินค้านี้?')">
-                            <i class="bi bi-trash"></i> ลบ </a>
+                        <a href="edit_products.php?id=<?= $p['product_id'] ?>" class="btn btn-sm btn-warning me-1" 
+                           style="border-radius:8px; background:#ff80bf; border:none; color:#fff;">
+                            <i class="bi bi-pencil-square"></i> แก้ไข
+                        </a>
+                        <a href="products.php?delete=<?= $p['product_id'] ?>" class="btn btn-sm btn-danger" 
+                           style="border-radius:8px; background:#ff66b3; border:none; color:#fff;"
+                           onclick="return confirm('ยืนยันการลบสินค้านี้?')">
+                            <i class="bi bi-trash"></i> ลบ
+                        </a>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -193,7 +206,7 @@
     </div>
 
     <footer class="text-center mt-4 mb-2" style="color:gray; font-size:14px;">
-        © 2025 ระบบผู้ดูแล | Nawapath
+        © 2025 ระบบผู้ดูแล | Thanpimon
     </footer>
 
 </body>

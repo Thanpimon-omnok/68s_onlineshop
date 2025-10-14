@@ -1,168 +1,79 @@
 <?php
-    session_start();
-    require_once 'config.php';
 
-    // ตรวจสอบการเข้าสู่ระบบ
-    $isLoggedIn = isset($_SESSION['user_id']);
-
-    if ($isLoggedIn) {
-        // ดึงชื่อเต็มของผู้ใช้จากฐานข้อมูล
-        $stmtUser = $conn->prepare("SELECT full_name FROM users WHERE user_id = ?");
-        $stmtUser->execute([$_SESSION['user_id']]);
-        $userData = $stmtUser->fetch(PDO::FETCH_ASSOC);
-
-        // ถ้ามีข้อมูลใช้ชื่อจริงจากฐานข้อมูล ไม่งั้นใช้ username เดิม
-        $fullname = $userData ? $userData['full_name'] : $_SESSION['username'];
-    }
-
-    // ดึงสินค้า
-    $stmt = $conn->query("
-        SELECT p.*, c.category_name
-        FROM products p
-        LEFT JOIN categories c ON p.category_id = c.category_id
-        ORDER BY p.created_at DESC
-    ");
-    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    require_once '../config.php';
+    require_once 'auth_admin.php';
+    
+    // ป้องกัน error ถ้าไม่มีค่าใน session
+    $userName = isset($_SESSION['user_name']) ? htmlspecialchars($_SESSION['user_name']) : 'ผู้ดูแลระบบ';
 ?>
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>หน้าหลัก</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"><!-- ★ Icons -->
-
-    <style>
-        .product-card { background:#fff; border:1px solid #e5e5e5; border-radius:.5rem; }
-        .product-thumb { height:180px; object-fit:cover; border-radius:.5rem; }
-        .product-meta { font-size:.75rem; letter-spacing:.05em; color:#8a8f98; text-transform:uppercase; }
-        .product-title { font-size:1rem; margin:.25rem 0 .5rem; font-weight:600; color:#222; }
-        .price { font-weight:700; }
-        .rating i { color:#ffc107; }        /* ดาวสีทอง */
-        .wishlist { color:#b9bfc6; }
-        .wishlist:hover { color:#ff5b5b; }
-        .badge-top-left {
-            position:absolute; top:.5rem; left:.5rem; z-index:2;
-            border-radius:.375rem;
-        }
-    </style>
+<title>แผงควบคุมผู้ดูแลระบบ</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-
-<body style="background:#f8f9fa;font-family:'Segoe UI',sans-serif;">
+<body style="background:linear-gradient(135deg,#f8e6ff,#fde6f5); font-family:'Segoe UI',sans-serif; min-height:100vh;">
 
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <nav class="navbar navbar-expand-lg shadow-sm" style="background:linear-gradient(90deg,#c77dff,#e0aaff);">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="index.php">My Shop</a>
+            <a class="navbar-brand fw-bold text-white" href="#" style="font-size:1.3rem;">💜 Admin Panel</a>
             <div class="d-flex">
-                <?php if ($isLoggedIn): ?>
-                    <span class="navbar-text text-white me-3">
-                        👋 ยินดีต้อนรับ <?= htmlspecialchars($fullname) ?> (<?= $_SESSION['role'] ?>) 
-                    </span>
-                    <a href="profile.php" class="btn btn-sm btn-info me-2">ข้อมูลส่วนตัว</a>
-                    <a href="cart.php" class="btn btn-sm btn-warning me-2">ตะกร้าสินค้า</a>
-                    <a href="orders.php" class="btn btn-sm btn-danger me-2">ประวัติการสั่งซื้อ</a>
-                    <a href="logout.php" class="btn btn-sm btn-danger">ออกจากระบบ</a>
-                <?php else: ?>
-                    <a href="login.php" class="btn btn-sm btn-success me-2">เข้าสู่ระบบ</a>
-                    <a href="register.php" class="btn btn-sm btn-primary">สมัครสมาชิก</a>
-                <?php endif; ?>
+                <span class="navbar-text text-white me-3 fw-semibold">👤 <?= $userName ?></span>
+                <a href="../logout.php" class="btn btn-light btn-sm fw-semibold" style="color:#a74ac7; border:none;">ออกจากระบบ</a>
             </div>
         </div>
     </nav>
 
-    <header class="container text-center my-5">
-        <h1 class="fw-bold" style="color:#333;">🛍️ รายการสินค้า</h1>
-        <p class="text-muted">เลือกซื้อสินค้าที่คุณชื่นชอบได้เลย</p>
-    </header>
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold" style="color:#9d4edd;">ระบบผู้ดูแลระบบ</h2>
+            <p class="text-muted" style="color:#b784f1!important;">เลือกเมนูที่ต้องการจัดการ</p>
+        </div>
 
-    <div class="container">
         <div class="row g-4">
-        <?php foreach ($products as $p): ?>
-            <?php
-            $img = !empty($p['image'])
-                ? 'product_images/' . rawurlencode($p['image'])
-                : 'product_images/no-image.jpeg';
-
-            $isNew = isset($p['created_at']) && (time() - strtotime($p['created_at']) <= 7*24*3600);
-            $isHot = (int)$p['stock'] > 0 && (int)$p['stock'] < 5;
-
-            $rating = isset($p['rating']) ? (float)$p['rating'] : 4.5;
-            $full   = floor($rating);
-            $half   = ($rating - $full) >= 0.5 ? 1 : 0;
-            ?>
-            <div class="col-12 col-sm-6 col-lg-3">
-                <div class="card product-card h-100 position-relative">
-                    <?php if ($isNew): ?>
-                        <span class="badge bg-success badge-top-left">NEW</span>
-                    <?php elseif ($isHot): ?>
-                        <span class="badge bg-danger badge-top-left">HOT</span>
-                    <?php endif; ?>
-
-                    <a href="product_detail.php?id=<?= (int)$p['product_id'] ?>" class="p-3 d-block">
-                        <img src="<?= htmlspecialchars($img) ?>"
-                            alt="<?= htmlspecialchars($p['product_name']) ?>"
-                            class="img-fluid w-100 product-thumb">
-                    </a>
-
-                    <div class="px-3 pb-3 d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <div class="product-meta">
-                                <?= htmlspecialchars($p['category_name'] ?? 'Category') ?>
-                            </div>
-                            <button class="btn btn-link p-0 wishlist" 
-                                    data-id="<?= (int)$p['product_id'] ?>" 
-                                    title="เพิ่มในรายการที่ชอบ">
-                                <i class="bi bi-heart"></i>
-                            </button>
-                        </div>
-
-                        <a class="text-decoration-none" href="product_detail.php?id=<?= (int)$p['product_id'] ?>">
-                            <div class="product-title">
-                                <?= htmlspecialchars($p['product_name']) ?>
-                            </div>
-                        </a>
-
-                        <div class="rating mb-2">
-                            <?php for ($i=0; $i<$full; $i++): ?><i class="bi bi-star-fill"></i><?php endfor; ?>
-                            <?php if ($half): ?><i class="bi bi-star-half"></i><?php endif; ?>
-                            <?php for ($i=0; $i<5-$full-$half; $i++): ?><i class="bi bi-star"></i><?php endfor; ?>
-                        </div>
-
-                        <div class="price mb-3">
-                            <?= number_format((float)$p['price'], 2) ?> บาท
-                        </div>
-
-                        <div class="mt-auto d-flex gap-2">
-                            <?php if ($isLoggedIn): ?>
-                                <form action="cart.php" method="post" class="d-inline-flex gap-2">
-                                    <input type="hidden" name="product_id" value="<?= (int)$p['product_id'] ?>">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <button type="submit" class="btn btn-sm btn-success">เพิ่มในตะกร้า</button>
-                                </form>
-                            <?php else: ?>
-                                <small class="text-muted">เข้าสู่ระบบเพื่อสั่งซื้อ</small>
-                            <?php endif; ?>
-                            <a href="product_detail.php?id=<?= (int)$p['product_id'] ?>"
-                                class="btn btn-sm btn-outline-primary ms-auto">ดูรายละเอียด</a>
-                        </div>
+            <div class="col-md-3 col-sm-6">
+                <a href="products.php" class="text-decoration-none">
+                    <div class="card shadow-sm border-0 text-center p-4 h-100" style="border-radius:12px; background:#f4e1ff; transition:0.3s;">
+                        <div class="h1 mb-2" style="color:#a4508b;">📦</div>
+                        <h6 class="fw-semibold" style="color:#7a1fa2;">จัดการสินค้า</h6>
                     </div>
-                </div>
+                </a>
             </div>
-        <?php endforeach; ?>
-
-        <?php if (count($products) === 0): ?>
-            <div class="col-12">
-                <div class="alert alert-warning text-center shadow-sm">ยังไม่มีสินค้าในระบบ</div>
+            <div class="col-md-3 col-sm-6">
+                <a href="orders.php" class="text-decoration-none">
+                    <div class="card shadow-sm border-0 text-center p-4 h-100" style="border-radius:12px; background:#f8e6ff; transition:0.3s;">
+                        <div class="h1 mb-2" style="color:#c77dff;">🛒</div>
+                        <h6 class="fw-semibold" style="color:#9d4edd;">จัดการคำสั่งซื้อ</h6>
+                    </div>
+                </a>
             </div>
-        <?php endif; ?>
+            <div class="col-md-3 col-sm-6">
+                <a href="users.php" class="text-decoration-none">
+                    <div class="card shadow-sm border-0 text-center p-4 h-100" style="border-radius:12px; background:#fde6f5; transition:0.3s;">
+                        <div class="h1 mb-2" style="color:#d63384;">👥</div>
+                        <h6 class="fw-semibold" style="color:#a03bb0;">จัดการสมาชิก</h6>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <a href="category.php" class="text-decoration-none">
+                    <div class="card shadow-sm border-0 text-center p-4 h-100" style="border-radius:12px; background:#f7e9ff; transition:0.3s;">
+                        <div class="h1 mb-2" style="color:#7b2cbf;">📂</div>
+                        <h6 class="fw-semibold" style="color:#8e44ad;">จัดการหมวดหมู่</h6>
+                    </div>
+                </a>
+            </div>
         </div>
     </div>
 
-
-   
+    <!-- Footer -->
+    <footer class="text-center text-muted py-3 mt-5 shadow-sm" style="background:#fdf2ff; color:#a4508b; font-weight:500;">
+            &copy; 2025 ระบบผู้ดูแล | พัฒนาโดย Thanpimon 💖
+    </footer>
 
 </body>
 </html>
+
