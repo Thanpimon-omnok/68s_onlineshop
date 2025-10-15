@@ -1,149 +1,139 @@
 <?php
-    session_start();
-    require 'config.php';
-    // ตรวจสอบกำรล็อกอิน
-    if (!isset($_SESSION['user_id'])) { // TODO: ใส่ session ของ user
-    header("Location: login.php"); // TODO: หน้ำ login
+session_start();
+require_once 'config.php';
+
+// ตรวจสอบการล็อกอิน
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
     exit;
-    }
-    $user_id = $_SESSION['user_id']; // TODO: กำหนด user_id
-
-    // -----------------------------
-    // ดึงรายการสินค้าในตระกร้า 
-    // -----------------------------
-    $stmt = $conn->prepare("SELECT cart.cart_id, cart.quantity, products.product_name, products.price
-    FROM cart
-    JOIN products ON cart.product_id = products.product_id
-    WHERE cart.user_id = ?");
-    $stmt->execute([$user_id]);
-    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // -----------------------------
-    // เพิ่มสินค้าเข้าตะกร้า
-    // -----------------------------
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) { // TODO: product_id
-        $product_id = $_POST['product_id']; // TODO: product_id
-        $quantity = max(1, intval($_POST['quantity'] ?? 1));
-
-        // ตรวจสอบว่าสินค้าอยู่ในตะกร้าแล้วหรือยัง
-        $stmt = $conn->prepare("SELECT * FROM cart WHERE user_id = ? AND product_id = ?");
-        // TODO: ใส่ชื่อตารางตะกร้า
-        $stmt->execute([$user_id, $product_id]);
-        $item = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($item) {
-            // ถ้ามีแล้ว ให้เพิ่มจำนวน
-            $stmt = $conn->prepare("UPDATE cart SET quantity = quantity + ? WHERE cart_id = ?");
-            // TODO: ชื่อตาราง, primary key ของตะกร้า
-            $stmt->execute([$quantity, $item['cart_id']]);
-        } else {
-            // ถ้ายังไม่มี ให้เพิ่มใหม่
-            $stmt = $conn->prepare("INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)");
-            $stmt->execute([$user_id, $product_id, $quantity]);
-        }
-
-        header("Location: cart.php"); // TODO: กลับมาที่ cart
-        exit;
-    }
-
-    // -----------------------------
-    // คำนวณราคารวม
-    // -----------------------------
-    $total = 0;
-    foreach ($items as $item) {
-        $total += $item['quantity'] * $item['price']; // TODO: quantity * price
-    }
-
-    // -----------------------------
-    // ลบสินค้าออกจากตะกร้า
-    // -----------------------------
-    if (isset($_GET['remove'])) {
-        $cart_id = $_GET['remove'];
-        $stmt = $conn->prepare("DELETE FROM cart WHERE cart_id = ? AND user_id = ?");
-        // TODO: ชื่อตะกร้าสินค้า, primary key
-        $stmt->execute([$cart_id, $user_id]);
-        header("Location: cart.php"); // TODO: กลับมาที่ cart
-        exit;
 }
 
-            
+// ดึงข้อมูลสินค้าในตะกร้า
+ $stmt = $pdo->prepare("
+    SELECT c.quantity, p.product_id, p.product_name, p.price, p.image 
+    FROM cart c 
+    JOIN products p ON c.product_id = p.product_id 
+    WHERE c.user_id = ?
+");
+ $stmt->execute([$_SESSION['user_id']]);
+ $cartItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// คำนวณราคารวม
+ $totalPrice = 0;
+foreach ($cartItems as $item) {
+    $totalPrice += $item['price'] * $item['quantity'];
+}
 ?>
-
-
 
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<title>ตะกร้าสินค้า</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>ตะกร้าสินค้า</title>
+    <!-- ใช้ CSS เหมือน index.php -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* นำเอา CSS จาก index.php มาใส่ทั้งหมด แล้วเพิ่มเติม */
+        body { font-family: 'Nunito', sans-serif; background: linear-gradient(135deg, var(--pastel-yellow), var(--pastel-green)); min-height: 100vh; }
+        :root { --pastel-pink: #ffd1dc; --pastel-purple: #e6e6fa; --pastel-blue: #add8e6; --pastel-yellow: #ffffe0; --pastel-green: #f0fff0; --text-color: #555; --white: #ffffff; }
+        .navbar { background: linear-gradient(90deg, var(--pastel-pink), var(--pastel-purple)) !important; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .navbar-brand, .nav-link { color: var(--white) !important; font-weight: 600; }
+        .cart-container { background: var(--white); border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 2rem; margin-top: 2rem; }
+        .cart-item { display: flex; align-items: center; border-bottom: 1px solid #eee; padding: 1rem 0; }
+        .cart-item img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; margin-right: 1rem; }
+        .cart-item-details { flex-grow: 1; }
+        .cart-item-price { font-weight: 700; color: #e74c3c; }
+        .quantity-control { display: flex; align-items: center; }
+        .quantity-control button { background: var(--pastel-pink); border: none; width: 30px; height: 30px; border-radius: 5px; }
+        .quantity-control input { width: 50px; text-align: center; border: 1px solid #ddd; border-radius: 5px; margin: 0 0.5rem; }
+        .btn-checkout { background: linear-gradient(45deg, var(--pastel-blue), var(--pastel-purple)); border: none; color: white; font-weight: 700; border-radius: 10px; padding: 0.75rem 2rem; }
+    </style>
 </head>
+<body>
+    <!-- Navbar (เหมือน index.php) -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.php">🧸 ร้านตุ๊กตาน่ารัก</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.php">หน้าแรก</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">👋 สวัสดี, <?= htmlspecialchars($_SESSION['username']) ?></a></li>
+                    <li class="nav-item"><a class="nav-link" href="logout.php">ออกจากระบบ</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
-<body style="background-color:#f4f4f4; color:#222; font-family:'Segoe UI',sans-serif;">
-
-<div class="container mt-4 mb-5">
-
-    <!-- หัวเรื่อง -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="fw-bold" style="color:#111;">🛒 ตะกร้าสินค้า</h2>
-        <a href="index.php" class="btn btn-sm btn-outline-dark">← กลับไปเลือกสินค้า</a>
+    <div class="container">
+        <div class="cart-container">
+            <h2 class="mb-4">🛒 ตะกร้าสินค้าของฉัน</h2>
+            <?php if (empty($cartItems)): ?>
+                <p class="text-center">ตะกร้าของคุณว่างเปล่า</p>
+                <div class="text-center">
+                    <a href="index.php" class="btn btn-primary">ไปช้อปปิ้งกันเลย!</a>
+                </div>
+            <?php else: ?>
+                <?php foreach ($cartItems as $item): ?>
+                    <div class="cart-item">
+                        <img src="product_images/<?= htmlspecialchars($item['image']) ?>" alt="<?= htmlspecialchars($item['product_name']) ?>">
+                        <div class="cart-item-details">
+                            <h5><?= htmlspecialchars($item['product_name']) ?></h5>
+                            <p class="cart-item-price">฿<?= number_format($item['price'], 2) ?></p>
+                        </div>
+                        <div class="quantity-control">
+                            <button onclick="updateCart(<?= $item['product_id'] ?>, <?= $item['quantity'] - 1 ?>)">-</button>
+                            <input type="text" value="<?= $item['quantity'] ?>" id="qty-<?= $item['product_id'] ?>" readonly>
+                            <button onclick="updateCart(<?= $item['product_id'] ?>, <?= $item['quantity'] + 1 ?>)">+</button>
+                        </div>
+                        <button class="btn btn-sm btn-danger" onclick="removeFromCart(<?= $item['product_id'] ?>)">ลบ</button>
+                    </div>
+                <?php endforeach; ?>
+                <div class="text-end mt-4">
+                    <h4>รวมทั้งหมด: ฿<?= number_format($totalPrice, 2) ?></h4>
+                    <a href="checkout.php" class="btn btn-checkout btn-lg mt-2">ดำเนินการชำระเงิน</a>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 
-    <?php if (count($items) === 0): ?>
-        <div class="alert alert-secondary text-center border-0 shadow-sm" style="background:#fff; color:#555;">
-            ตะกร้าของคุณยังว่างอยู่
-        </div>
-    <?php else: ?>
-        <div class="table-responsive shadow-sm">
-            <table class="table table-bordered align-middle mb-3" style="background:#fff; border-color:#ccc;">
-                <thead class="table-dark text-white">
-                    <tr>
-                        <th>ชื่อสินค้า</th>
-                        <th class="text-center">จำนวน</th>
-                        <th class="text-end">ราคาต่อหน่วย (บาท)</th>
-                        <th class="text-end">ราคารวม (บาท)</th>
-                        <th class="text-center">จัดการ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($items as $item): ?>
-                    <tr>
-                        <td><?= htmlspecialchars($item['product_name']) ?></td>
-                        <td class="text-center"><?= $item['quantity'] ?></td>
-                        <td class="text-end"><?= number_format($item['price'], 2) ?></td>
-                        <td class="text-end"><?= number_format($item['price'] * $item['quantity'], 2) ?></td>
-                        <td class="text-center">
-                            <a href="cart.php?remove=<?= $item['cart_id'] ?>"class="btn btn-sm btn-outline-danger"style="border-color:#444; color:#444;"
-                                onmouseover="this.style.backgroundColor='#444'; this.style.color='#fff';"
-                                onmouseout="this.style.backgroundColor=''; this.style.color='#444';"
-                                onclick="return confirm('คุณต้องการลบสินค้านี้ออกจากตะกร้าหรือไม่?')">
-                                <i class="bi bi-trash"></i> ลบ
-                            </a>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
+    <script>
+    function updateCart(productId, newQuantity) {
+        if (newQuantity < 1) return;
+        fetch('cart_handler.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `product_id=${productId}&quantity=${newQuantity}&action=update`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message || 'เกิดข้อผิดพลาด');
+            }
+        });
+    }
 
-                    <tr class="fw-bold">
-                        <td colspan="3" class="text-end" style="color:#111;">รวมทั้งหมด:</td>
-                        <td class="text-end" style="color:#111;"><?= number_format($total, 2) ?></td>
-                        <td class="text-center" style="color:#111;">บาท</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="text-end">
-            <a href="checkout.php" class="btn btn-dark btn-lg px-4 shadow-sm">
-                ดำเนินการสั่งซื้อ
-            </a>
-        </div>
-    <?php endif; ?>
-
-</div>
-
-<!-- Bootstrap Icons -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-
+    function removeFromCart(productId) {
+        if (confirm('คุณต้องการลบสินค้านี้จากตะกร้าใช่หรือไม่?')) {
+            fetch('cart_handler.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `product_id=${productId}&action=remove`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'เกิดข้อผิดพลาด');
+                }
+            });
+        }
+    }
+    </script>
 </body>
 </html>
